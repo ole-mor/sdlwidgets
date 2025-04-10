@@ -1,6 +1,15 @@
+
+## How to use.
+
+- Get SDL3 sourcefiles and put it in vendored/SDL* (currently using version 3.2.10)
+- Add a /build directory, and do cmake .. to build from CMakeLists.txt
+- Run nodemon in terminal during development, or use executable in /build/debug/.
+
 # SDL3 Application Framework
 
+This is what i want it to be after some iterations
 A lightweight application framework built on top of SDL3, providing a structured approach to building graphical applications.
+
 
 ## Overview
 
