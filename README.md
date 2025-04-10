@@ -194,3 +194,81 @@ void my_layout_arrange(MyLayout* layout);
 ## License
 
 [Add appropriate license information]
+
+
+## Development Workflow (Git)
+
+This project uses Git for version control. Here's a basic workflow for managing features or development versions:
+
+1.  **Start a New Feature/Version:**
+    *   Ensure your `main` branch is up-to-date:
+        ```bash
+        git checkout main
+        git pull origin main
+        ```
+    *   Create a new branch for your work (e.g., `feature/new-widget` or `dev/v0.2`):
+        ```bash
+        git checkout -b feature/new-widget
+        ```
+
+2.  **Work on the Feature Branch:**
+    *   Make your code changes.
+    *   Commit your changes frequently:
+        ```bash
+        git add .
+        git commit -m "Implement basic button widget"
+        ```
+    *   Push your branch to the remote repository to back it up and potentially collaborate:
+        ```bash
+        git push -u origin feature/new-widget
+        ```
+        *(The `-u` flag sets the upstream branch, so future `git push` commands from this branch will automatically go to `origin/feature/new-widget`)*
+
+3.  **Update Main Branch with Completed Feature:**
+    *   Once the feature is complete and tested, switch back to the `main` branch:
+        ```bash
+        git checkout main
+        ```
+    *   Ensure `main` is still up-to-date:
+        ```bash
+        git pull origin main
+        ```
+    *   Merge your feature branch into `main`:
+        ```bash
+        git merge --no-ff feature/new-widget
+        ```
+        *(Using `--no-ff` creates a merge commit, preserving the history of the feature branch)*
+    *   Resolve any merge conflicts if they occur.
+    *   Push the updated `main` branch:
+        ```bash
+        git push origin main
+        ```
+        *(Your `feature/new-widget` branch still exists locally and remotely at this point)*
+
+4.  **Clean Up:**
+    *   If you no longer need the feature branch, you can delete it locally:
+        ```bash
+        git branch -d feature/new-widget
+        ```
+        *(Use `-D` instead of `-d` if the branch hasn't been fully merged and you still want to delete it)*
+    *   You can also delete it from the remote repository:
+        ```bash
+        git push origin --delete feature/new-widget
+        ```
+
+5.  **Moving between branches:**
+git add README.md
+git commit -m "Update README with development workflow"
+# Now you can switch branches
+git checkout main
+
+or 
+
+* This saves the current branch 
+git stash push -m "README workflow edits"
+# Now you can switch branches
+git checkout main
+
+* When back in the branch do: to load the saved state
+git checkout feature/new-widget
+git stash pop
