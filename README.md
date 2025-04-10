@@ -5,6 +5,10 @@
 - Add a /build directory, and do cmake .. to build from CMakeLists.txt
 - Run nodemon in terminal during development, or use executable in /build/debug/.
 
+
+##
+Update 0.0.1
+
 # SDL3 Application Framework
 
 This is what i want it to be after some iterations
