@@ -43,6 +43,7 @@ Planned structure
 │   │   ├── layout_strategy.h   // Base interface for layout algorithms (Strategy Pattern Base)
 │   │   ├── layout_box.h        // Interface for Box layout (Concrete Strategy)
 │   │   └── layout_grid.h       // Interface for Grid layout (Concrete Strategy)
+│   │   └── layout_flex.h       // Interface for Grid layout (Concrete Strategy)
 │   │
 │   └───widgets                 // Public interfaces for specific widgets
 │       ├── widget_button.h     // Button interface
@@ -63,6 +64,7 @@ Planned structure
 │   ├───layouts                 // Implementation of layout algorithms
 │   │   ├── layout_box.c        // Box layout logic
 │   │   └── layout_grid.c       // Grid layout logic
+│   │   └── layout_flex.c       // Grid layout logic
 │   │
 │   └───widgets                 // Implementation of specific widgets
 │       ├── widget_button.c     // Button logic (rendering, state, events) (State Pattern, Observer Pattern)
@@ -81,3 +83,96 @@ Planned structure
 │
 └───vendored                    // Third-party libraries included directly
     └───SDL                     // SDL3 source or precompiled libraries/headers
+
+
+# SDL3 Application Framework
+
+This is what i want it to be after some iterations
+A lightweight application framework built on top of SDL3, providing a structured approach to building graphical applications.
+
+
+## Overview
+
+This framework provides:
+- Structured application lifecycle management
+- Layout system for UI organization
+- Page-based content management
+- Basic widget system (shapes, buttons)
+- Animation support
+- Event handling system
+
+## Project Structure
+
+```
+├── include/              # Public header files
+│   ├── app/             # Application-level components
+│   ├── core/            # Core engine functionality
+│   ├── layouts/         # Layout management system
+│   └── widgets/         # UI widget components
+│
+├── src/                 # Implementation files
+│   ├── app/            
+│   ├── core/           
+│   ├── layouts/        
+│   └── widgets/        
+│
+└── docs/                # Documentation
+```
+
+## Building
+
+The project uses CMake as its build system. To build:
+
+```bash
+cmake -S . -B build
+cmake --build build
+```
+
+### Requirements
+- SDL3
+- CMake 3.16 or higher
+- C compiler with C11 support
+
+## Core Components
+
+### Application Context
+The `AppContext` struct (in `application.h`) manages:
+- Window and renderer
+- Performance timing
+- Mouse input state
+- Layout tree
+- Current page
+
+### Layout System
+Provides a tree-based layout management system for organizing UI elements.
+
+### Page Management
+Pages encapsulate content and handle:
+- Event processing
+- Content updates
+- Rendering
+- Animation
+
+## Architecture
+
+The framework follows a layered architecture:
+
+1. Core Layer (SDL3 Abstraction)
+   - Application lifecycle
+   - Event system
+   - Rendering system
+
+2. Layout Layer
+   - Tree-based layout management
+   - Flexible positioning system
+   - Container management
+
+3. Widget Layer
+   - Basic UI components
+   - Event handling
+   - Visual presentation
+
+4. Page Layer
+   - Content organization
+   - State management
+   - Scene composition

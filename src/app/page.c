@@ -1,30 +1,45 @@
 #include "app/page.h"
-#include "layouts/layout.h" // Need layout functions
+#include "layouts/layout.h"
 #include <stdlib.h>
 #include <SDL3/SDL_log.h>
 
-static void page_button_callback(void* user_data) {
-     if (!user_data) return;
-     Page* page = (Page*)user_data;
-     animation_trigger_move(&page->animation_instance);
+static void page_button_callback(Widget* button, void* user_data) {
+    if (!user_data) return;
+    Page* page = (Page*)user_data;
+    animation_trigger_move(&page->animation_instance);
 }
 
 Page* page_create(void) {
     Page* page = malloc(sizeof(Page));
     if (!page) return NULL;
 
-    page->shape_instance = shape_create(0, 0, 50.0f, 50.0f, (SDL_Color){255, 0, 0, 255});
-    page->button_instance = button_create(0, 0, 100.0f, 50.0f, (SDL_Color){0, 150, 200, 255},
-                                        page_button_callback,
-                                        page); // Pass page pointer as user_data
+    page->shape_instance = shape_create(0, 0, 50.0f, 50.0f, SHAPE_RECTANGLE);
+    page->button_instance = button_create(0, 0, 100.0f, 50.0f, "Animate");
 
-    animation_init(&page->animation_instance, &page->shape_instance, 400.0f, 200.0f, 1);
+    if (page->button_instance) {
+        button_set_click_callback(page->button_instance, page_button_callback, page);
+        SDL_Color button_color = {0, 150, 200, 255};
+        button_set_colors(page->button_instance, 
+                         (SDL_Color){255, 255, 255, 255},  // text color
+                         button_color,                      // background color
+                         (SDL_Color){0, 100, 150, 255});   // border color
+    }
+
+    animation_init(&page->animation_instance, page->shape_instance, 400.0f, 200.0f, 1);
 
     return page;
 }
 
 void page_destroy(Page* page) {
     if (!page) return;
+    
+    if (page->shape_instance) {
+        widget_destroy(page->shape_instance);
+    }
+    if (page->button_instance) {
+        widget_destroy(page->button_instance);
+    }
+    
     free(page);
 }
 
@@ -32,21 +47,17 @@ void page_handle_event(Page* page, SDL_Event* event, AppContext* context) {
     if (!page || !event || !context || !context->root_layout) return;
 
     const LayoutNode* button_node = layout_node_find_by_id(context->root_layout, "button_area");
-    if (button_node) {
+    if (button_node && page->button_instance) {
         SDL_FRect button_render_bounds = button_node->calculated_bounds;
-         button_render_bounds.x = button_node->calculated_content_offset.x; // Use content area for events
-         button_render_bounds.y = button_node->calculated_content_offset.y;
-         button_render_bounds.w -= (button_node->padding[1] + button_node->padding[3]);
-         button_render_bounds.h -= (button_node->padding[0] + button_node->padding[2]);
+        button_render_bounds.x = button_node->calculated_content_offset.x;
+        button_render_bounds.y = button_node->calculated_content_offset.y;
+        button_render_bounds.w -= (button_node->padding[1] + button_node->padding[3]);
+        button_render_bounds.h -= (button_node->padding[0] + button_node->padding[2]);
 
-        // Adjust button's internal bounds temporarily for event check
-        // Or modify button_handle_event to check against provided bounds
-        SDL_FRect original_bounds = page->button_instance.rect;
-        page->button_instance.rect = button_render_bounds; // Assuming 'rect' is the correct field for bounds
-        page->button_instance.rect = original_bounds; // Restore original bounds after event handling
-        button_handle_event(&page->button_instance, event, context->mouse_pos);
-
-        page->button_instance.rect = original_bounds; // Restore
+        SDL_FRect original_bounds = page->button_instance->computed_rect;
+        page->button_instance->computed_rect = button_render_bounds;
+        button_handle_event(page->button_instance, context, event);
+        page->button_instance->computed_rect = original_bounds;
     }
 }
 
@@ -61,28 +72,26 @@ void page_render(Page* page, AppContext* context) {
     const LayoutNode* shape_node = layout_node_find_by_id(context->root_layout, "shape_area");
     const LayoutNode* button_node = layout_node_find_by_id(context->root_layout, "button_area");
 
-    if (shape_node) {
+    if (shape_node && page->shape_instance) {
         SDL_FRect shape_render_area;
         shape_render_area.x = shape_node->calculated_content_offset.x;
         shape_render_area.y = shape_node->calculated_content_offset.y;
         shape_render_area.w = shape_node->calculated_bounds.w - shape_node->padding[1] - shape_node->padding[3];
         shape_render_area.h = shape_node->calculated_bounds.h - shape_node->padding[0] - shape_node->padding[2];
 
-        // Ideally shape_render takes bounds, or we update shape_instance.bounds
-        page->shape_instance.rect.y = shape_render_area.y + (shape_render_area.h - page->shape_instance.rect.h) / 2.0f;
-        // Ensure animation operates relative to this calculated position if needed, or update start/target x based on this.
-        shape_render(&page->shape_instance, context->renderer);
+        page->shape_instance->computed_rect.y = shape_render_area.y + 
+            (shape_render_area.h - page->shape_instance->computed_rect.h) / 2.0f;
+        widget_render(page->shape_instance, context, context->renderer);
     }
 
-     if (button_node) {
+    if (button_node && page->button_instance) {
         SDL_FRect button_render_bounds;
-         button_render_bounds.x = button_node->calculated_content_offset.x;
-         button_render_bounds.y = button_node->calculated_content_offset.y;
-         button_render_bounds.w = button_node->calculated_bounds.w - button_node->padding[1] - button_node->padding[3];
-         button_render_bounds.h = button_node->calculated_bounds.h - button_node->padding[0] - button_node->padding[2];
+        button_render_bounds.x = button_node->calculated_content_offset.x;
+        button_render_bounds.y = button_node->calculated_content_offset.y;
+        button_render_bounds.w = button_node->calculated_bounds.w - button_node->padding[1] - button_node->padding[3];
+        button_render_bounds.h = button_node->calculated_bounds.h - button_node->padding[0] - button_node->padding[2];
         
-         // Ideally button_render takes bounds, or we update button_instance.bounds
-         page->button_instance.rect = button_render_bounds;
-         button_render(&page->button_instance, context->renderer);
-     }
+        page->button_instance->computed_rect = button_render_bounds;
+        widget_render(page->button_instance, context, context->renderer);
+    }
 }

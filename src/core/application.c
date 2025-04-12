@@ -37,6 +37,21 @@ bool initialize_app(AppContext* context, const char* title, int width, int heigh
         return false;
     }
 
+    // Initialize font system
+    if (!font_system_init()) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Font system could not initialize!");
+        SDL_Quit();
+        return false;
+    }
+    
+    // Load default font
+    if (!font_manager_load_font("assets/fonts/OpenSans-Regular.ttf", "default")) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Could not load default font!");
+        font_system_cleanup();
+        SDL_Quit();
+        return false;
+    }
+
     context->window = SDL_CreateWindow(title, width, height, SDL_WINDOW_RESIZABLE);
     if (!context->window) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Window could not be created! SDL_Error: %s", SDL_GetError());
@@ -108,20 +123,21 @@ void handle_events(AppContext* context) {
             context->is_running = false;
         }
         if (event.type == SDL_EVENT_MOUSE_MOTION) {
-             context->mouse_pos.x = (float)event.motion.x; // Cast to float
-             context->mouse_pos.y = (float)event.motion.y; // Cast to float
+             context->mouse_pos.x = event.motion.x;
+             context->mouse_pos.y = event.motion.y;
         }
-         if (event.type == SDL_EVENT_WINDOW_RESIZED) {
-            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Window resized to %d x %d", event.window.data1, event.window.data2);
-            SDL_FRect new_bounds = { 0.0f, 0.0f, (float)event.window.data1, (float)event.window.data2 };
+        if (event.type == SDL_EVENT_WINDOW_RESIZED) {
+            int width, height;
+            SDL_GetWindowSize(context->window, &width, &height);
+            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Window resized to %d x %d", width, height);
+            SDL_FRect new_bounds = { 0.0f, 0.0f, (float)width, (float)height };
             if (context->root_layout) {
                 layout_node_update_tree(context->root_layout, new_bounds);
             }
         }
 
-        if(context->current_page) {
-             page_handle_event(context->current_page, &event, context);
-        }
+        // Dispatch event using the dispatcher system
+        dispatcher_handle_sdl_event(context, &event);
     }
 }
 
@@ -153,10 +169,10 @@ void cleanup_app(AppContext* context) {
        context->current_page = NULL;
        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Page destroyed.");
     }
-     if (context->root_layout) {
+    if (context->root_layout) {
         layout_node_destroy_tree(context->root_layout);
         context->root_layout = NULL;
-         SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Layout tree destroyed.");
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Layout tree destroyed.");
     }
 
     if (context->renderer) {
@@ -167,8 +183,12 @@ void cleanup_app(AppContext* context) {
     if (context->window) {
         SDL_DestroyWindow(context->window);
         context->window = NULL;
-         SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Window destroyed.");
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Window destroyed.");
     }
+
+    // Clean up font system
+    font_system_cleanup();
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Font system cleaned up.");
 
     SDL_Quit();
     SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "SDL quit. Application cleaned up.");
