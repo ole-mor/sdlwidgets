@@ -9,14 +9,6 @@ add_subdirectory(vendored/SDL EXCLUDE_FROM_ALL)
 # --- Define Your Project ---
 set(SOURCES
     src/main.c
-    src/core/application.c
-    src/core/animation.c
-    src/core/math_utils.c
-    src/layouts/app_layout.c
-    src/layouts/layout.c
-    src/widgets/shape.c
-    src/widgets/button.c
-    src/app/page.c
 )
 
 set(INCLUDE_DIRS
