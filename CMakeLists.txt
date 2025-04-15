@@ -19,9 +19,15 @@ add_subdirectory(vendored/SDL_ttf EXCLUDE_FROM_ALL)
 # --- Define Your Project ---
 set(SOURCES
     src/main.c
+    src/components/button.c
 )
 
 add_executable(sdl_experiment ${SOURCES})
+target_include_directories(sdl_experiment PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+
+if(MSVC)
+    target_compile_options(sdl_experiment PRIVATE "/FS")
+endif()
 
 set(ASSET_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts)
 set(ASSET_DESTINATION_DIR ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/assets/fonts)
