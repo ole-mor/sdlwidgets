@@ -21,15 +21,20 @@ set(SOURCES
     src/main.c
 )
 
-# set(INCLUDE_DIRS
-#     include
-#     vendored/SDL/include
-#     vendored/SDL_ttf/include
-# )
-
-# Remove WIN32 flag - build as a CONSOLE application
 add_executable(sdl_experiment ${SOURCES})
-# target_include_directories(sdl_experiment PUBLIC ${INCLUDE_DIRS})
+
+set(ASSET_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts)
+set(ASSET_DESTINATION_DIR ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/assets/fonts)
+
+add_custom_command(
+    TARGET sdl_experiment POST_BUILD  # Run this command AFTER sdl_experiment is built
+    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different # CMake's cross-platform copy command
+            "${ASSET_SOURCE_DIR}"    # Source
+            "${ASSET_DESTINATION_DIR}" # Destination
+    COMMENT "Copying font assets to output directory" # Message shown during build
+    VERBATIM # Treat arguments literally
+)
+# --- End Copy Assets ---
 
 # Link against both SDL3, SDL_ttf and its dependencies
 target_link_libraries(sdl_experiment PRIVATE 
