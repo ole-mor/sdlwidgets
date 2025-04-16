@@ -48,5 +48,7 @@ void render_button(Button* button, SDL_Renderer* renderer);
 
 void default_button_on_click_toggle_active(void* user_data);
 
+void render_button_rounded(SDL_Renderer* renderer, Button* button, float radius);
+
 
 #endif

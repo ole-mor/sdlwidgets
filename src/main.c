@@ -61,6 +61,8 @@ int main(int argc, char* argv[]) {
     Button* button = create_default_button(renderer);
     TextLabel* label = create_default_text_label(renderer);
 
+    float corner_radius = 10.0f;
+
     int running = 1; 
     SDL_Event event;
 
@@ -72,10 +74,10 @@ int main(int argc, char* argv[]) {
             handle_event_button(button, &event);
         }
 
-        SDL_SetRenderDrawColor(renderer, 0, 0, 100, 101);
+        SDL_SetRenderDrawColor(renderer, 128, 128, 128, 255);
         SDL_RenderClear(renderer);
 
-        render_button(button, renderer);
+        render_button_rounded(renderer, button, corner_radius);
 
         if (button->is_active) {
             render_text_label(label, renderer);
@@ -89,7 +91,7 @@ int main(int argc, char* argv[]) {
     destroy_text_label(label);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
-    TTF_Quit(); // Quit SDL_ttf
+    TTF_Quit();
 
     SDL_Quit();
     return 0;
