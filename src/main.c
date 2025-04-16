@@ -12,26 +12,23 @@
 
 int get_primary_screen_size(int* width, int* height) {
     SDL_DisplayID displayID = SDL_GetPrimaryDisplay();
-    if (displayID == 0) { // Error check: SDL_GetPrimaryDisplay returns 0 on error
+    if (displayID == 0) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Could not get primary display ID: %s", SDL_GetError());
-        return -1; // Indicate error
+        return -1;
     }
 
-    // Get the current display mode
     const SDL_DisplayMode *displayMode = SDL_GetCurrentDisplayMode(displayID);
-    // Or: const SDL_DisplayMode *displayMode = SDL_GetDesktopDisplayMode(displayID);
 
     if (!displayMode) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Could not get display mode for display %u: %s", displayID, SDL_GetError());
-        return -1; // Indicate error
+        return -1;
     }
 
-    // Extract width and height
     if (width) *width = displayMode->w;
     if (height) *height = displayMode->h;
 
     SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Primary display (%u) size: %d x %d", displayID, displayMode->w, displayMode->h);
-    return 0; // Indicate success
+    return 0;
 }
 
 void set_screen_to_top_corner(SDL_Window* window) {
@@ -42,8 +39,8 @@ void set_screen_to_top_corner(SDL_Window* window) {
         SDL_Log("Screenwidth: %d, Screenheight: %d", screen_width, screen_height);
     }
 
-    int desired_x_of_rendered_window = screen_width - width - 1; // Window has 1 in padding
-    int desired_y_of_rendered_window = 38; // Window "nav on windows has h="
+    int desired_x_of_rendered_window = screen_width - width - 1;
+    int desired_y_of_rendered_window = 38;
 
     SDL_SetWindowPosition(window, desired_x_of_rendered_window, desired_y_of_rendered_window);
 }
@@ -58,10 +55,18 @@ int main(int argc, char* argv[]) {
 
     SDL_Renderer* renderer = SDL_CreateRenderer(window, NULL);
 
-    Button* button = create_default_button(renderer);
+
+    SDL_FRect rect = {10, 10, 100, 50};
+    SDL_Color bg_color = {200, 200, 200, 255};
+    SDL_Color text_color = {0, 0, 0, 255};
+    TTF_Font* font = TTF_OpenFont("assets/fonts/Assistant-Regular.ttf", 16);
+    const char* text = "button";
+    void* on_click = default_button_on_click_toggle_active; 
+    
+    Button* button = create_button( renderer, rect, text, font, bg_color, text_color, on_click );
     TextLabel* label = create_default_text_label(renderer);
 
-    float corner_radius = 10.0f;
+    float corner_radius = 16.0f;
 
     int running = 1; 
     SDL_Event event;

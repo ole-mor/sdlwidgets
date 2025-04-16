@@ -26,13 +26,9 @@ struct Button {
 
 Button* create_button(
     SDL_Renderer* renderer,
-    float x,
-    float y,
-    float w,
-    float h,
+    SDL_FRect rect,
     const char* text,
     TTF_Font* font,
-    bool owns_font,
     SDL_Color bg_color,
     SDL_Color text_color,
     void *on_click
