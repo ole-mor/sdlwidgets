@@ -1,4 +1,7 @@
 #include "components/button.h"
+#include "components/text_label.h"
+
+
 #include <SDL3/SDL.h>
 #include <SDL3_ttf/SDL_ttf.h>
 #include <stdlib.h>
@@ -12,6 +15,7 @@ Button* create_button(
     float h,
     const char* text,
     TTF_Font* font,
+    bool owns_font,
     SDL_Color bg_color,
     SDL_Color text_color,
     void (*on_click)(void* user_data),
@@ -22,8 +26,8 @@ Button* create_button(
     button->bg_color = bg_color;
     button->text_color = text_color;
     button->font = font;
+    button->owns_font = owns_font;
     button->on_click = on_click;
-    button->user_data = user_data;
     button->is_hovered = false;
     button->is_pressed = false;
     button->text_texture = NULL;
@@ -33,16 +37,10 @@ Button* create_button(
 
     SDL_Color white = {255, 255, 255, 255};
 
-    SDL_Surface* text_surface = TTF_RenderText_Blended(font, text, 0, text_color);
-    SDL_Texture* messageTexture = SDL_CreateTextureFromSurface(renderer, text_surface);
-    SDL_FRect messageRect; 
-
-    messageRect.w = (float)text_surface->w;
-    messageRect.h = (float)text_surface->h;
+    SDL_Surface* text_surface = TTF_RenderText_Blended(button->font, button->text, 0, button->text_color);
+    button->text_texture = SDL_CreateTextureFromSurface(renderer, text_surface);
 
     SDL_DestroySurface(text_surface);
-/*     messageRect.x = 20.0f;
-    messageRect.y = 20.0f; */
 
     return button;
 }
@@ -54,31 +52,33 @@ Button* create_default_button(SDL_Renderer* renderer) {
     button->text_color = (SDL_Color){0, 0, 0, 200};
     button->is_hovered = false;
     button->is_pressed = false;
+    button->is_active = false;
     button->text_texture = NULL;
     button->font = NULL;
     button->text = NULL;
     
-    button->text = "button";
-    button->font = TTF_OpenFont("assets/fonts/Assistant-Regular.ttf", 16);
+    // --- Assign default callback and user_data ---
+    button->on_click = default_button_on_click_toggle_active; // Assign the function
+    button->user_data = button; // Pass the button itself as user_data for this callback
+    // --- End assignment ---
 
-    while (button->font) {
-        button->font = TTF_OpenFont("assets/fonts/Assistant-Regular.ttf", 16);
-        if (button->font) {
-            break;
-        }
-        SDL_Delay(5);
-    }
+    button->text = strdup("button");
+    if (!button->text) { /* Handle error */ return NULL; }
+
+    button->font = TTF_OpenFont("assets/fonts/Assistant-Regular.ttf", 16);
+    if (button->font) {
+        button->owns_font = true;
+   } else {
+        button->owns_font = false;
+        SDL_Log("Failed to load font: %s", SDL_GetError());
+   }
 
     SDL_Surface* text_surface = TTF_RenderText_Blended(button->font, button->text, 0, button->text_color);
-    SDL_Texture* messageTexture = SDL_CreateTextureFromSurface(renderer, text_surface);
-    SDL_FRect messageRect; 
+    if (!text_surface) { /* Handle error */ return NULL; }
 
-    messageRect.w = (float)text_surface->w;
-    messageRect.h = (float)text_surface->h;
-
+    button->text_texture = SDL_CreateTextureFromSurface(renderer, text_surface);
     SDL_DestroySurface(text_surface);
-/*     messageRect.x = 20.0f;
-    messageRect.y = 20.0f; */
+    if (!button->text_texture) { /* Handle error */ return NULL; }
 
     return button;
 }
@@ -95,27 +95,61 @@ void destroy_button(Button* button) {
             button->text = NULL; // Good practice
         }        
         if (button->font) {
-            TTF_CloseFont(button->font);
+            if (button->owns_font) {
+                TTF_CloseFont(button->font);
+            }
             button->font = NULL; // Good practice
        }
         free(button);
     }
 }
 
+
+void default_button_on_click_toggle_active(void* user_data) {
+    if (!user_data) {
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "default_button_on_click_toggle_active called with NULL user_data");
+        return;
+    }
+    // Cast user_data back to the Button pointer
+    Button* button = (Button*)user_data;
+    // Perform the toggle action
+    button->is_active = !button->is_active;
+}
+
+
 void handle_event_button(Button* button, SDL_Event* event) {
     if (!button || !event) return;
 
     switch (event->type) {
         case SDL_EVENT_MOUSE_MOTION: {
-
+            SDL_FPoint mouse_point = { event->motion.x, event->motion.y };
+            button->is_hovered = SDL_PointInRectFloat(&mouse_point, &button->rect);
+            if (!button->is_hovered) {
+                button->is_pressed = false;
+            }
             break;
         }
         case SDL_EVENT_MOUSE_BUTTON_DOWN: {
-
+            if ( event->button.button == SDL_BUTTON_LEFT) { 
+                SDL_FPoint mouse_point = { (float)event->button.x, (float)event->button.y };
+                if (SDL_PointInRectFloat(&mouse_point, &button->rect)) {
+                    button->is_pressed = true;
+                }
+            }
             break;
         }
-        case SDL_EVENT_MOUSE_BUTTON_UP: {
-
+        case SDL_EVENT_MOUSE_BUTTON_UP: { 
+            if (event->button.button == SDL_BUTTON_LEFT && button->is_pressed) {
+                button->is_pressed = false;
+                SDL_FPoint mouse_point = { (float)event->button.x, (float)event->button.y };
+                if (SDL_PointInRectFloat(&mouse_point, &button->rect)) {
+                    if (button->on_click) {
+                        button->on_click(button->user_data); // Call the function
+                    }
+                } else if (event->button.button == SDL_BUTTON_LEFT) {
+                    button->is_pressed = false;
+                }
+            }
             break;
         }
     }
@@ -156,6 +190,8 @@ void render_button(Button* button, SDL_Renderer* renderer) {
         
     }
 
+
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderRect(renderer, &button->rect);
 }
+

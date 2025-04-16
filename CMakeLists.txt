@@ -20,6 +20,7 @@ add_subdirectory(vendored/SDL_ttf EXCLUDE_FROM_ALL)
 set(SOURCES
     src/main.c
     src/components/button.c
+    src/components/text_label.c
 )
 
 add_executable(sdl_experiment ${SOURCES})
