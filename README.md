@@ -111,3 +111,17 @@ https://github.com/zephyrproject-rtos/zephyr
 - We can connect it to llm and mcp based systems?
 - Microservices bridge.
 
+
+After cloning the repo, which now enables us to get sdl and sdl_ttf libraries, we need to install sdl_ttf's dependencies. 
+
+We do this by using either the bash script download.sh, or Get-GitModules.ps1 inside of /vendored/SDL_ttf/external
+
+If issues arise, try to iterate, because this is required for the application to run. 
+
+Then do 
+
+"""
+cd build && cmake .. | 
+"""
+
+Followed by running nodemon in the project root.  
