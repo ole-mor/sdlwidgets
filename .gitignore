@@ -3,4 +3,3 @@ build/*
 !build/.gitkeep
 
 # Ignore the vendored SDL directory
-vendored/SDL/
