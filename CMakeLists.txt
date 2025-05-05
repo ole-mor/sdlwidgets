@@ -19,8 +19,12 @@ add_subdirectory(vendored/SDL_ttf EXCLUDE_FROM_ALL)
 # --- Define Your Project ---
 set(SOURCES
     src/main.c
-    src/components/button.c
-    src/components/text_label.c
+    src/CoreView/components/button.c
+    src/CoreView/components/text_label.c
+    utils/dev/dev_utils.c
+    utils/sdl/sdl_utils.c
+    src/CoreView/examples/example_repo_A.c
+    src/CoreModel/application.c
 )
 
 add_executable(sdl_experiment ${SOURCES})

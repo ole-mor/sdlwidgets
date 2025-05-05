@@ -1,5 +1,5 @@
-#include "components/button.h"
-#include "components/text_label.h"
+#include "CoreView/components/button.h"
+#include "CoreView/components/text_label.h"
 
 
 #include <SDL3/SDL.h>

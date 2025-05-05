@@ -1,4 +1,4 @@
-#include "components/text_label.h"
+#include "CoreView/components/text_label.h"
 #include <SDL3/SDL_log.h>
 #include <stdlib.h>
 #include <string.h>

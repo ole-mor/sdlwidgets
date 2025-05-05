@@ -125,3 +125,8 @@ cd build && cmake .. |
 """
 
 Followed by running nodemon in the project root.  
+
+
+
+Ole Mathias Ornæs (ole.ornas@gmail.com)
+
