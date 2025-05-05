@@ -1,5 +1,5 @@
-#ifndef APPLICATION_H
-#define APPLICATION_H
+#ifndef APPLICATION_METADATA_H
+#define APPLICATION_METADATA_H
 
 typedef struct AppMetadata {
     char name[128];

@@ -18,3 +18,38 @@ Manages global application-level information and state.
 |                           | `SetConfigValue(key, value)`               |                                                  |                                                                          |
 
 **SDL Interface:** Uses `SDL_GetAppMetadataProperty`, `SDL_SetAppMetadataProperty`, `SDL_WasInit`, `SDL_GetGlobalProperties`, `SDL_GetEnvironmentVariable`.
+
+
+# USAGE
+
+## Application metadata
+```
+int SDL_main(int argc, char* argv[]) {
+    SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD);
+    TTF_Init();
+
+    LoadMetadataFromFile();
+    
+    const char* currentName = GetAppMetadataProperty("name");
+
+    if (!currentName || currentName[0] == '\0') {
+        SetAppMetadataProperty("name", "My SDL3 App");
+        SetAppMetadataProperty("version", "1.0.2");
+        SetAppMetadataProperty("identifier", "com.example.sdl3app");
+        SaveMetadataToFile();
+    }
+
+    SDL_Log("App Name: %s", GetAppMetadataProperty("name"));
+    SDL_Log("App Version: %s", GetAppMetadataProperty("version"));
+    SDL_Log("App Identifier: %s", GetAppMetadataProperty("identifier"));
+
+    SDL_Quit();
+    return 0;
+}
+```
+
+## Application state
+
+```
+
+```

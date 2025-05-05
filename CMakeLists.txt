@@ -21,10 +21,14 @@ set(SOURCES
     src/main.c
     src/CoreView/components/button.c
     src/CoreView/components/text_label.c
+    utils/cJSON/cJSON.c
+    utils/cJSON/cJSON_utils.c
     utils/dev/dev_utils.c
     utils/sdl/sdl_utils.c
     src/CoreView/examples/example_repo_A.c
-    src/CoreModel/application.c
+    src/CoreModel/Application/application_metadata.c
+    src/CoreModel/Application/application_state.c
+
 )
 
 add_executable(sdl_experiment ${SOURCES})

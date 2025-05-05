@@ -1,11 +1,9 @@
 #include <SDL3/SDL.h>
 #include <string.h>
-#include "CoreModel/application.h"
+#include "CoreModel/application_metadata.h"
 
-// Internal static instance
 static AppMetadata gAppMetadata = { "", "", "" };
 
-// Helper to sync with SDL's metadata store
 static void SyncAppMetadataToSDL() {
     SDL_SetAppMetadataProperty("name", gAppMetadata.name);
     SDL_SetAppMetadataProperty("version", gAppMetadata.version);
@@ -22,7 +20,6 @@ static void SyncAppMetadataFromSDL() {
     if (val) strncpy(gAppMetadata.identifier, val, sizeof(gAppMetadata.identifier) - 1);
 }
 
-// Get a property by name ("name", "version", "identifier")
 const char* GetAppMetadataProperty(const char* property) {
     if (strcmp(property, "name") == 0) return gAppMetadata.name;
     if (strcmp(property, "version") == 0) return gAppMetadata.version;
@@ -30,7 +27,6 @@ const char* GetAppMetadataProperty(const char* property) {
     return NULL;
 }
 
-// Set a property by name
 void SetAppMetadataProperty(const char* property, const char* value) {
     if (strcmp(property, "name") == 0) {
         strncpy(gAppMetadata.name, value, sizeof(gAppMetadata.name) - 1);
@@ -45,7 +41,6 @@ void SetAppMetadataProperty(const char* property, const char* value) {
     SyncAppMetadataToSDL();
 }
 
-// Optionally, call this at startup to load from SDL's store
 void InitializeAppMetadataFromSDL() {
     SyncAppMetadataFromSDL();
 }

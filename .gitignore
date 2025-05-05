@@ -1,3 +1,5 @@
 # Ignore everything in the build directory, but keep the directory itself
 build/*
 !build/.gitkeep
+
+vendored/cJSON

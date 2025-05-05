@@ -1,7 +1,9 @@
 #include "CoreView/examples/example_repo_A.h"
 #include "CoreView/components/button.h"
 #include "CoreView/components/text_label.h"
-#include "CoreModel/application.h"
+#include "CoreModel/application_state.h"
+
+#include "utils/cJSON/cJSON_utils.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -10,28 +12,40 @@
 #include <string.h>
 #include <stdio.h>
 
+
 int SDL_main(int argc, char* argv[]) {
-    // exampleA_1();
-    if (SDL_Init(SDL_INIT_VIDEO) != 0) {
-        SDL_Log("SDL_Init Error: %s", SDL_GetError());
-        return 1;
+
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD) < 0) {
+        SetAppState(APP_STATE_QUITTING);
+    } else {
+        if (!AppStateIsSubSystemInitialized(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
+             SetAppState(APP_STATE_QUITTING);
+        } else {
+             if (TTF_Init() < 0) {
+                 SetAppState(APP_STATE_QUITTING);
+             } else {
+                 SetAppState(APP_STATE_RUNNING);
+             }
+        }
     }
 
-    // Optionally load from SDL's store
-    InitializeAppMetadataFromSDL();
+    SDL_Event event;
+    while (GetAppState() != APP_STATE_QUITTING) {
 
-    // Set metadata properties
-    SetAppMetadataProperty("name", "My SDL3 App");
-    SetAppMetadataProperty("version", "1.0.0");
-    SetAppMetadataProperty("identifier", "com.example.sdl3app");
+        while (SDL_PollEvent(&event)) {
+            if (event.type == SDL_EVENT_QUIT) {
+                SetAppState(APP_STATE_QUITTING);
+            }
+        }
 
-    // Get and log metadata properties
-    SDL_Log("App Name: %s", GetAppMetadataProperty("name"));
-    SDL_Log("App Version: %s", GetAppMetadataProperty("version"));
-    SDL_Log("App Identifier: %s", GetAppMetadataProperty("identifier"));
+        if (GetAppState() == APP_STATE_RUNNING) {
+        }
+    }
 
+    if (TTF_WasInit()) {
+        TTF_Quit();
+    }
     SDL_Quit();
 
-    
     return 0;
 }
