@@ -31,7 +31,8 @@ Button* create_button(
     TTF_Font* font,
     SDL_Color bg_color,
     SDL_Color text_color,
-    void *on_click
+    void (*on_click)(void* user_data),
+    void* user_data
 );
 
 Button* create_default_button(SDL_Renderer* renderer);

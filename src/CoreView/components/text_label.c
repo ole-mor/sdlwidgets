@@ -40,7 +40,7 @@ TextLabel* create_text_label(
 TextLabel* create_default_text_label(SDL_Renderer* renderer) {
     TextLabel* label = (TextLabel*)malloc(sizeof(TextLabel));
 
-    label->rect = (SDL_FRect){0, 120, 200, 100};
+    label->rect = (SDL_FRect){0, 32, 200, 100};
     label->text_color = (SDL_Color){0, 0, 0, 255};
     label->font = NULL;
     label->owns_font = false;
@@ -51,7 +51,7 @@ TextLabel* create_default_text_label(SDL_Renderer* renderer) {
     label->text = strdup(default_text);
 
     const char* font_path = "assets/fonts/Assistant-Regular.ttf";
-    int font_size = 16;
+    int font_size = 28;
     label->font = TTF_OpenFont(font_path, font_size);
     if (label->font) {
         label->owns_font = true;
@@ -105,5 +105,15 @@ void render_text_label(TextLabel* label, SDL_Renderer* renderer) {
         return;
     }
 
-    SDL_RenderTexture(renderer, label->text_texture, NULL, &label->rect);
+    float scaleX = 1.0f, scaleY = 1.0f;
+    SDL_GetRenderScale(renderer, &scaleX, &scaleY);
+
+    SDL_FRect draw_rect = label->rect;
+    float texW, texH;
+    SDL_GetTextureSize(label->text_texture, &texW, &texH);
+    
+    draw_rect.w = texW / scaleX;
+    draw_rect.h = texH / scaleY;
+
+    SDL_RenderTexture(renderer, label->text_texture, NULL, &draw_rect);
 }

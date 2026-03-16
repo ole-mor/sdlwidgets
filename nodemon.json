@@ -1,7 +1,7 @@
 {
   "watch": ["src/**/*", "include/**/*", "CMakeLists.txt"],
   "ext": "c,h,cmake",
-  "exec": "cmake --build build --config Debug && build\\Debug\\sdl_experiment.exe",
+  "exec": "cmake --build build && ./build/sdl_experiment",
   "signal": "SIGTERM",
   "verbose": true
 }

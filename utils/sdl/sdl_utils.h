@@ -18,4 +18,7 @@ SDLContext* SDL_CreateContext(const char* title, int width, int height);
 // Clean up SDL resources
 void SDL_DestroyContext(SDLContext* context);
 
+// Set the application/window icon
+void SDL_SetAppIcon(SDL_Window* window, const char* path);
+
 #endif // SDL_UTILS_H

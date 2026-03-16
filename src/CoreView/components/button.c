@@ -97,7 +97,7 @@ Button* create_default_button(SDL_Renderer* renderer) {
     button->text = strdup("button");
     if (!button->text) { /**/ return NULL; }
 
-    button->font = TTF_OpenFont("assets/fonts/Assistant-Regular.ttf", 16);
+    button->font = TTF_OpenFont("assets/fonts/Assistant-Regular.ttf", 32);
     if (button->font) {
         button->owns_font = true;
    } else {
@@ -205,19 +205,21 @@ void render_button(Button* button, SDL_Renderer* renderer) {
 
     if (button->text_texture){
         float texW = 0.0f, texH = 0.0f;
+        float scaleX = 1.0f, scaleY = 1.0f;
 
         SDL_GetTextureSize(button->text_texture, &texW, &texH); 
+        SDL_GetRenderScale(renderer, &scaleX, &scaleY);
 
         if (texW > 0.0f && texH > 0.0f){
             SDL_FRect text_dest_rect;
-            text_dest_rect.w = texW;
-            text_dest_rect.h = texH;
-            text_dest_rect.x = button->rect.x + (button->rect.w - text_dest_rect.w) / 2.0f;
-            text_dest_rect.y = button->rect.y + (button->rect.h - text_dest_rect.h) / 2.0f;
+            // Downscale the texture dimensions by the global scale factor
+            text_dest_rect.w = texW / scaleX;
+            text_dest_rect.h = texH / scaleY;
+            text_dest_rect.x = button->rect.x + (button->rect.w - text_dest_rect.w) / 8.0f;
+            text_dest_rect.y = button->rect.y + (button->rect.h - text_dest_rect.h) / 8.0f;
 
             SDL_RenderTexture(renderer, button->text_texture, NULL, &text_dest_rect);
         }
-        
     }
 
 
@@ -230,41 +232,50 @@ void render_button(Button* button, SDL_Renderer* renderer) {
 static void draw_filled_quarter_circle(SDL_Renderer* renderer, float center_x, float center_y, float radius, int quadrant) {
     if (radius < 1.0f) return;
 
-    int r_int = (int)SDL_roundf(radius);
-    int r_sq = r_int * r_int;
+    // Use higher tessellation for smoother hardware-accelerated curves.
+#define ARC_SEGMENTS 32
+    SDL_Vertex vertices[ARC_SEGMENTS + 2];
+    int indices[ARC_SEGMENTS * 3];
+    int segments = ARC_SEGMENTS;
 
-    for (int y_offset = 0; y_offset <= r_int; ++y_offset) {
-        int x_offset = (int)SDL_roundf(SDL_sqrtf((float)(r_sq - y_offset * y_offset)));
-        float line_y, start_x, end_x;
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
 
-        switch (quadrant) {
-            case RRC_TOP_LEFT:
-                line_y = center_y - y_offset;
-                start_x = center_x - x_offset;
-                end_x = center_x;
-                break;
-            case RRC_TOP_RIGHT:
-                line_y = center_y - y_offset;
-                start_x = center_x;
-                end_x = center_x + x_offset;
-                break;
-            case RRC_BOTTOM_LEFT:
-                line_y = center_y + y_offset;
-                start_x = center_x - x_offset;
-                end_x = center_x;
-                break;
-            case RRC_BOTTOM_RIGHT:
-                line_y = center_y + y_offset;
-                start_x = center_x;
-                end_x = center_x + x_offset;
-                break;
-            default: return;
-        }
+    SDL_Color color;
+    SDL_GetRenderDrawColor(renderer, &color.r, &color.g, &color.b, &color.a);
 
-        SDL_FRect scan_line = { start_x, line_y, end_x - start_x, 1.0f };
-        if (scan_line.w < 0) scan_line.w = 0;
-        SDL_RenderFillRect(renderer, &scan_line);
+    // Define the colors in float format (0.0 to 1.0)
+    SDL_FColor f_color = { color.r / 255.0f, color.g / 255.0f, color.b / 255.0f, color.a / 255.0f };
+
+    // Center vertex
+    vertices[0].position.x = center_x;
+    vertices[0].position.y = center_y;
+    vertices[0].color = f_color;
+
+    float start_angle = 0.0f;
+    switch (quadrant) {
+        case RRC_TOP_LEFT:     start_angle = SDL_PI_F * 1.0f; break;
+        case RRC_TOP_RIGHT:    start_angle = SDL_PI_F * 1.5f; break;
+        case RRC_BOTTOM_LEFT:  start_angle = SDL_PI_F * 0.5f; break;
+        case RRC_BOTTOM_RIGHT: start_angle = 0.0f; break;
+        default: return;
     }
+
+    // Generate outer vertices for the arc
+    for (int i = 0; i <= segments; ++i) {
+        float angle = start_angle + (SDL_PI_F / 2.0f) * (float)i / (float)segments;
+        vertices[i + 1].position.x = center_x + SDL_cosf(angle) * radius;
+        vertices[i + 1].position.y = center_y + SDL_sinf(angle) * radius;
+        vertices[i + 1].color = f_color;
+    }
+
+    // Generate triangle indices (fan pattern)
+    for (int i = 0; i < segments; ++i) {
+        indices[i * 3 + 0] = 0;
+        indices[i * 3 + 1] = i + 1;
+        indices[i * 3 + 2] = i + 2;
+    }
+
+    SDL_RenderGeometry(renderer, NULL, vertices, segments + 2, indices, segments * 3);
 }
 
 
@@ -323,14 +334,17 @@ void render_button_rounded(SDL_Renderer* renderer, Button* button, float radius)
 
     if (button->text_texture){
         float texW = 0.0f, texH = 0.0f;
+        float scaleX = 1.0f, scaleY = 1.0f;
+        
         SDL_GetTextureSize(button->text_texture, &texW, &texH);
+        SDL_GetRenderScale(renderer, &scaleX, &scaleY);
 
         if (texW > 0.0f && texH > 0.0f){
             SDL_FRect text_dest_rect;
-            text_dest_rect.w = texW;
-            text_dest_rect.h = texH;
-            text_dest_rect.x = x + (w - texW) / 2.0f;
-            text_dest_rect.y = y + (h - texH) / 2.0f;
+            text_dest_rect.w = texW / scaleX;
+            text_dest_rect.h = texH / scaleY;
+            text_dest_rect.x = x + (w - text_dest_rect.w) / 2.0f;
+            text_dest_rect.y = y + (h - text_dest_rect.h) / 2.0f;
             SDL_RenderTexture(renderer, button->text_texture, NULL, &text_dest_rect);
         }
     }

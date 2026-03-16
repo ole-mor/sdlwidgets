@@ -1,6 +1,7 @@
 #define SDL_MAIN_HANDLED
 #include "CoreView/components/button.h"
 #include "CoreView/components/text_label.h"
+#include "CoreView/components/image.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -9,28 +10,81 @@
 #include <string.h>
 #include <stdio.h>
 
-void exampleA_1() {
+#include "dev/dev_utils.h"
+#include "sdl/sdl_utils.h"
 
+// Data structure to pass to our fluid-resize callback
+typedef struct {
+    SDL_Renderer* renderer;
+    Button* button;
+    TextLabel* label;
+    Image* logo;
+    float corner_radius;
+} AppData;
+
+// Clean rendering function that can be called from both the main loop AND the resize callback
+void do_render(AppData* data) {
+    SDL_SetRenderDrawColor(data->renderer, 128, 128, 128, 255);
+    SDL_RenderClear(data->renderer);
+
+    render_button_rounded(data->renderer, data->button, data->corner_radius);
+
+    if (data->button->is_active) {
+        render_text_label(data->label, data->renderer);
+        render_image(data->logo, data->renderer);
+    }
+
+    SDL_RenderPresent(data->renderer);
+}
+
+// The "Watcher" callback that macOS triggers during live-resize
+bool SDLCALL resize_watcher(void* userdata, SDL_Event* event) {
+    if (event->type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED) {
+        AppData* data = (AppData*)userdata;
+        int new_pw = event->window.data1;
+        int new_ph = event->window.data2;
+        
+        // Update logical size immediately
+        SDL_SetRenderLogicalPresentation(data->renderer, new_pw, new_ph, SDL_LOGICAL_PRESENTATION_STRETCH);
+        
+        // Force a redraw while the user is dragging
+        do_render(data);
+    }
+    return true;
+}
+
+void exampleA_1() {
     SDL_Init(SDL_INIT_VIDEO);
     TTF_Init();
 
-    SDL_Window* window = SDL_CreateWindow("SDL", 640, 480, SDL_WINDOW_RESIZABLE);
+    SDL_Window* window = SDL_CreateWindow("SDL", 640, 480, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
     set_screen_to_top_corner(window);
+    SDL_SetAppIcon(window, "assets/images/sdlw_logo.png");
 
     SDL_Renderer* renderer = SDL_CreateRenderer(window, NULL);
+    
+    int pw, ph, lw, lh;
+    SDL_GetWindowSize(window, &lw, &lh);
+    SDL_GetWindowSizeInPixels(window, &pw, &ph);
+    float scale = (float)pw / (float)lw;
+    
+    SDL_SetRenderLogicalPresentation(renderer, pw, ph, SDL_LOGICAL_PRESENTATION_STRETCH);
+    SDL_SetRenderScale(renderer, scale, scale);
 
-
-    SDL_FRect rect = {10, 10, 100, 50};
+    TTF_Font* font = TTF_OpenFont("assets/fonts/Assistant-Regular.ttf", 28);
+    SDL_FRect rect = {0, 0, 64, 32};
     SDL_Color bg_color = {200, 200, 200, 255};
     SDL_Color text_color = {0, 0, 0, 255};
-    TTF_Font* font = TTF_OpenFont("assets/fonts/Assistant-Regular.ttf", 16);
-    const char* text = "button";
-    void* on_click = default_button_on_click_toggle_active; 
     
-    Button* button = create_button( renderer, rect, text, font, bg_color, text_color, on_click );
-    TextLabel* label = create_default_text_label(renderer);
+    AppData data;
+    data.renderer = renderer;
+    data.button = create_button(renderer, rect, "button", font, bg_color, text_color, default_button_on_click_toggle_active, NULL);
+    data.label = create_default_text_label(renderer);
+    data.logo = create_image(renderer, (SDL_FRect){0, 70, 48, 48}, "assets/images/sdlw.png", NULL);
+    data.corner_radius = 12.0f;
 
-    float corner_radius = 16.0f;
+    // Register the watcher for fluid real-time scaling
+    SDL_AddEventWatch(resize_watcher, &data);
 
     int running = 1; 
     SDL_Event event;
@@ -40,27 +94,20 @@ void exampleA_1() {
             if (event.type == SDL_EVENT_QUIT) {
                 running = 0;
             }
-            handle_event_button(button, &event);
+            handle_event_button(data.button, &event);
         }
 
-        SDL_SetRenderDrawColor(renderer, 128, 128, 128, 255);
-        SDL_RenderClear(renderer);
-
-        render_button_rounded(renderer, button, corner_radius);
-
-        if (button->is_active) {
-            render_text_label(label, renderer);
-        }
-
-        SDL_RenderPresent(renderer);
+        do_render(&data);
         SDL_Delay(16);
     }
 
-    destroy_button(button);
-    destroy_text_label(label);
+    // Cleanup
+    SDL_RemoveEventWatch(resize_watcher, &data);
+    destroy_button(data.button);
+    destroy_text_label(data.label);
+    destroy_image(data.logo);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     TTF_Quit();
-
     SDL_Quit();
 }
