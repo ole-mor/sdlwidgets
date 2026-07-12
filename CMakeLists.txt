@@ -74,6 +74,10 @@ set(SOURCES
     utils/dev/dev_utils.c
     utils/sdl/sdl_utils.c
     src/CoreView/examples/example_repo_A.c
+    src/CoreView/layouts/models/boxmodel.c
+    src/CoreView/layouts/flex.c
+    src/CoreView/layouts/grid.c
+    src/CoreView/node.c
     src/CoreModel/Application/application_metadata.c
     src/CoreModel/Application/application_state.c
 )

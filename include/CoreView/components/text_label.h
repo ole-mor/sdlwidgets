@@ -5,7 +5,7 @@
 #include <SDL3_ttf/SDL_ttf.h>
 #include <stdbool.h>
 
-typedef struct {
+typedef struct TextLabel {
     SDL_FRect rect;
     SDL_Color text_color;
     TTF_Font* font;

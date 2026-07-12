@@ -13,13 +13,19 @@
 #include "dev/dev_utils.h"
 #include "sdl/sdl_utils.h"
 
+#include "CoreView/layouts/models/boxmodel.h"
+#include "CoreView/layouts/flex.h"
+#include "CoreView/layouts/grid.h"
+
+#include "CoreView/node.h"
+
 // Data structure to pass to our fluid-resize callback
 typedef struct {
     SDL_Renderer* renderer;
-    Button* button;
-    TextLabel* label;
-    Image* logo;
-    float corner_radius;
+    ViewNode* root;
+    Button* button; // Keeping a reference just to check button->is_active in the main loop if needed
+    ViewNode* image_box_node;
+    ViewNode* label_node;
 } AppData;
 
 // Clean rendering function that can be called from both the main loop AND the resize callback
@@ -27,12 +33,16 @@ void do_render(AppData* data) {
     SDL_SetRenderDrawColor(data->renderer, 128, 128, 128, 255);
     SDL_RenderClear(data->renderer);
 
-    render_button_rounded(data->renderer, data->button, data->corner_radius);
+    // Dynamically toggle visibility based on button state!
+    data->image_box_node->is_visible = data->button->is_active;
+    data->label_node->is_visible = data->button->is_active;
+    
+    // Recalculate layout rules dynamically!
+    layout_tree(data->root);
+    sync_tree(data->root);
 
-    if (data->button->is_active) {
-        render_text_label(data->label, data->renderer);
-        render_image(data->logo, data->renderer);
-    }
+    // One single call to draw the ENTIRE UI tree!
+    render_tree(data->root, data->renderer);
 
     SDL_RenderPresent(data->renderer);
 }
@@ -72,21 +82,73 @@ void exampleA_1() {
     SDL_SetRenderScale(renderer, scale, scale);
 
     TTF_Font* font = TTF_OpenFont("assets/fonts/Assistant-Regular.ttf", 28);
+    // This `{0, 0, 64, 32}` represents the original button. 
+    // The BoxModel will take `0, 0` as the margin edge, and PUSH the button to `0 + margin + padding`.
+   
+
+    // defining button
     SDL_FRect rect = {0, 0, 64, 32};
     SDL_Color bg_color = {200, 200, 200, 255};
     SDL_Color text_color = {0, 0, 0, 255};
+   
+    EdgeSpacing margin = {0, 0, 0, 0};
+    EdgeSpacing padding = {10, 10, 10, 10};
+    SDL_Color box_border_color = {255, 0, 0, 255}; // Red border
+    SDL_Color box_bg_color = {0, 0, 255, 128};     // Semi-transparent blue background
+
+    // Create the button component
+    Button* button = create_button(renderer, rect, "button", font, bg_color, text_color, default_button_on_click_toggle_active, NULL);
     
+    // defined sthe box w. margins, padding, border. Margins are invisible
+    BoxModel* box = create_boxmodel(margin, padding, 0.0f, box_border_color, box_bg_color);
+    boxmodel_attach(box, &button->rect);
+    
+    BoxModel* image_box = create_boxmodel(margin, padding, 2.0f, box_border_color, box_bg_color);
+    Image* logo = create_image(renderer, (SDL_FRect){0, 0, 48, 48}, "assets/images/sdlw.png", NULL);
+    boxmodel_attach(image_box, &logo->rect);
+
+    // Create DOM nodes for the raw components
+    ViewNode* button_node = create_node(NODE_BUTTON, button, button->rect);
+    ViewNode* logo_node = create_node(NODE_IMAGE, logo, logo->rect);
+    
+    TextLabel* label = create_default_text_label(renderer);
+    ViewNode* label_node = create_node(NODE_TEXT, label, label->rect);
+    
+    // Create DOM nodes for the BoxModels and attach their children
+    ViewNode* box_node = create_node(NODE_BOXMODEL, box, (SDL_FRect){0,0,0,0});
+    node_add_child(box_node, button_node);
+    
+    ViewNode* image_box_node = create_node(NODE_BOXMODEL, image_box, (SDL_FRect){0,0,0,0});
+    node_add_child(image_box_node, logo_node);
+    
+    // Create the FlexLayout and its node
+    FlexLayout* flex = create_flex_layout(FLEX_ROW, true, 20.0f, 20.0f);
+    ViewNode* flex_node = create_node(NODE_FLEX, flex, (SDL_FRect){0, 0, 0, 0});
+    
+    // Add everything to the Flex layout!
+    node_add_child(flex_node, box_node);
+    node_add_child(flex_node, image_box_node);
+    node_add_child(flex_node, label_node); // Wow! It just works!
+    
+    // One single call calculates the ENTIRE layout tree automatically!
+    layout_tree(flex_node);
+    
+    // Push the calculated bounds down into the internal structs
+    sync_tree(flex_node);
+    
+    SDL_Log("Button rect after sync: %f, %f, %f, %f", button->rect.x, button->rect.y, button->rect.w, button->rect.h);
+
     AppData data;
     data.renderer = renderer;
-    data.button = create_button(renderer, rect, "button", font, bg_color, text_color, default_button_on_click_toggle_active, NULL);
-    data.label = create_default_text_label(renderer);
-    data.logo = create_image(renderer, (SDL_FRect){0, 70, 48, 48}, "assets/images/sdlw.png", NULL);
-    data.corner_radius = 12.0f;
-
+    data.root = flex_node;
+    data.button = button;
+    data.image_box_node = image_box_node;
+    data.label_node = label_node;
+    
     // Register the watcher for fluid real-time scaling
     SDL_AddEventWatch(resize_watcher, &data);
-
-    int running = 1; 
+    
+    int running = 1;
     SDL_Event event;
 
     // Initial render so the screen isn't blank before the first event
@@ -115,9 +177,12 @@ void exampleA_1() {
 
     // Cleanup
     SDL_RemoveEventWatch(resize_watcher, &data);
-    destroy_button(data.button);
-    destroy_text_label(data.label);
-    destroy_image(data.logo);
+    destroy_button(button);
+    destroy_boxmodel(box);
+    destroy_boxmodel(image_box);
+    destroy_text_label(label);
+    destroy_image(logo);
+    destroy_tree(data.root);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     TTF_Quit();
