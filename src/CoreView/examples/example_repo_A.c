@@ -57,7 +57,7 @@ void exampleA_1() {
     SDL_Init(SDL_INIT_VIDEO);
     TTF_Init();
 
-    SDL_Window* window = SDL_CreateWindow("SDL", 640, 480, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    SDL_Window* window = SDL_CreateWindow("SDL", 0, 0, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_MAXIMIZED);
     set_screen_to_top_corner(window);
     SDL_SetAppIcon(window, "assets/images/sdlw_logo.png");
 
@@ -89,16 +89,28 @@ void exampleA_1() {
     int running = 1; 
     SDL_Event event;
 
+    // Initial render so the screen isn't blank before the first event
+    do_render(&data);
+
     while (running) {
-        while (SDL_PollEvent(&event)) {
+        // SDL_WaitEvent puts the thread to sleep (0% CPU) until an event occurs
+        if (SDL_WaitEvent(&event)) {
             if (event.type == SDL_EVENT_QUIT) {
                 running = 0;
             }
             handle_event_button(data.button, &event);
-        }
+            
+            // Process any other pending events in the queue
+            while (SDL_PollEvent(&event)) {
+                if (event.type == SDL_EVENT_QUIT) {
+                    running = 0;
+                }
+                handle_event_button(data.button, &event);
+            }
 
-        do_render(&data);
-        SDL_Delay(16);
+            // Only redraw the screen when an event has occurred
+            do_render(&data);
+        }
     }
 
     // Cleanup

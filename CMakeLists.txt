@@ -107,8 +107,10 @@ add_custom_command(
 )
 
 # Link against both SDL3, SDL_ttf and its dependencies
+find_library(COREGRAPHICS_FRAMEWORK CoreGraphics)
 target_link_libraries(sdl_experiment PRIVATE 
     SDL3_ttf::SDL3_ttf-shared
     SDL3_image::SDL3_image-shared
     SDL3::SDL3-shared
+    ${COREGRAPHICS_FRAMEWORK}
 )
