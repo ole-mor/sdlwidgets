@@ -7,13 +7,15 @@
 #include "CoreView/components/text_label.h"
 #include <stdlib.h>
 
-ViewNode* create_node(NodeType type, void* component, SDL_FRect initial_rect) {
+ViewNode* create_node_ext(NodeType type, void* component, SDL_FRect initial_rect, SizeMode width_mode, SizeMode height_mode) {
     ViewNode* node = (ViewNode*)malloc(sizeof(ViewNode));
     if (!node) return NULL;
     
     node->type = type;
     node->component = component;
     node->rect = initial_rect;
+    node->width_mode = width_mode;
+    node->height_mode = height_mode;
     node->is_visible = true;
     node->parent = NULL;
     node->child_count = 0;
@@ -21,6 +23,14 @@ ViewNode* create_node(NodeType type, void* component, SDL_FRect initial_rect) {
     node->children = (ViewNode**)malloc(sizeof(ViewNode*) * node->capacity);
     
     return node;
+}
+
+ViewNode* create_node(NodeType type, void* component, SDL_FRect initial_rect) {
+    // Determine default sizing based on initial_rect
+    // If rect is 0, default to HUG, else FIXED to maintain backwards compatibility
+    SizeMode w_mode = (initial_rect.w == 0.0f) ? SIZE_HUG : SIZE_FIXED;
+    SizeMode h_mode = (initial_rect.h == 0.0f) ? SIZE_HUG : SIZE_FIXED;
+    return create_node_ext(type, component, initial_rect, w_mode, h_mode);
 }
 
 void node_add_child(ViewNode* parent, ViewNode* child) {

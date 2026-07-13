@@ -21,11 +21,20 @@ typedef enum {
     NODE_GRID
 } NodeType;
 
+typedef enum {
+    SIZE_FIXED,
+    SIZE_HUG,
+    SIZE_FULL
+} SizeMode;
+
 typedef struct ViewNode ViewNode;
 struct ViewNode {
     SDL_FRect rect;
     NodeType type;
     void* component; // Pointer to the actual struct (Button*, FlexLayout*, etc)
+    
+    SizeMode width_mode;
+    SizeMode height_mode;
     
     bool is_visible;
 
@@ -35,7 +44,10 @@ struct ViewNode {
     int capacity;
 };
 
-// Creates a new node representing a UI element
+// Creates a new node representing a UI element with sizing modes
+ViewNode* create_node_ext(NodeType type, void* component, SDL_FRect initial_rect, SizeMode width_mode, SizeMode height_mode);
+
+// Creates a new node representing a UI element with default SIZE_FIXED mode
 ViewNode* create_node(NodeType type, void* component, SDL_FRect initial_rect);
 
 // Adds a child node to a parent node

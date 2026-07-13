@@ -122,8 +122,8 @@ void exampleA_1() {
     node_add_child(image_box_node, logo_node);
     
     // Create the FlexLayout and its node
-    FlexLayout* flex = create_flex_layout(FLEX_ROW, true, 20.0f, 20.0f);
-    ViewNode* flex_node = create_node(NODE_FLEX, flex, (SDL_FRect){0, 0, 0, 0});
+    FlexLayout* flex = create_flex_layout(FLEX_ROW, true, 10.0f, 0.0f, FLEX_ALIGN_CENTER, FLEX_ALIGN_CENTER);
+    ViewNode* flex_node = create_node(NODE_FLEX, flex, (SDL_FRect){0, 0, 500, 300});
     
     // Add everything to the Flex layout!
     node_add_child(flex_node, box_node);
