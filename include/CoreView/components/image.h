@@ -2,6 +2,16 @@
 #define IMAGE_H
 
 #include <SDL3/SDL.h>
+#include <SDL3_image/SDL_image.h>
+
+typedef struct ImageAnimation ImageAnimation;
+struct ImageAnimation {
+    IMG_Animation* animation;
+    SDL_Texture** frames;
+    int frame_count;
+    int current_frame;
+    Uint64 last_frame_time;
+};
 
 typedef struct Image Image; 
 
@@ -9,6 +19,7 @@ struct Image {
     SDL_FRect rect;
     char* path;
     SDL_Texture* texture;
+    ImageAnimation* animation_data;
     void* user_data;
 };
 

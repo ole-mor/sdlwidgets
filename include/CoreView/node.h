@@ -7,7 +7,7 @@
 // Forward declarations to avoid cyclical includes
 typedef struct Button Button;
 typedef struct Image Image;
-typedef struct TextLabel TextLabel;
+typedef struct Text Text;
 typedef struct BoxModel BoxModel;
 typedef struct FlexLayout FlexLayout;
 typedef struct GridLayout GridLayout;
@@ -64,5 +64,8 @@ void render_tree(ViewNode* node, SDL_Renderer* renderer);
 
 // Destroys the node and all its children
 void destroy_tree(ViewNode* node);
+
+// Recursively processes events for the node tree
+void handle_event_tree(ViewNode* node, SDL_Event* event);
 
 #endif // COREVIEW_NODE_H

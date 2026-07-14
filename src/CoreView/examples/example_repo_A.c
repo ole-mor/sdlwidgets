@@ -1,6 +1,6 @@
 #define SDL_MAIN_HANDLED
 #include "CoreView/components/button.h"
-#include "CoreView/components/text_label.h"
+#include "CoreView/components/text.h"
 #include "CoreView/components/image.h"
 
 #include <SDL3/SDL.h>
@@ -111,7 +111,7 @@ void exampleA_1() {
     ViewNode* button_node = create_node(NODE_BUTTON, button, button->rect);
     ViewNode* logo_node = create_node(NODE_IMAGE, logo, logo->rect);
     
-    TextLabel* label = create_default_text_label(renderer);
+    Text* label = create_default_text(renderer, false);
     ViewNode* label_node = create_node(NODE_TEXT, label, label->rect);
     
     // Create DOM nodes for the BoxModels and attach their children
@@ -160,14 +160,14 @@ void exampleA_1() {
             if (event.type == SDL_EVENT_QUIT) {
                 running = 0;
             }
-            handle_event_button(data.button, &event);
+            handle_event_tree(data.root, &event);
             
             // Process any other pending events in the queue
             while (SDL_PollEvent(&event)) {
                 if (event.type == SDL_EVENT_QUIT) {
                     running = 0;
                 }
-                handle_event_button(data.button, &event);
+                handle_event_tree(data.root, &event);
             }
 
             // Only redraw the screen when an event has occurred
@@ -180,7 +180,7 @@ void exampleA_1() {
     destroy_button(button);
     destroy_boxmodel(box);
     destroy_boxmodel(image_box);
-    destroy_text_label(label);
+    destroy_text(label);
     destroy_image(logo);
     destroy_tree(data.root);
     SDL_DestroyRenderer(renderer);

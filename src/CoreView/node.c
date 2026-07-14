@@ -4,7 +4,7 @@
 #include "CoreView/layouts/models/boxmodel.h"
 #include "CoreView/components/button.h"
 #include "CoreView/components/image.h"
-#include "CoreView/components/text_label.h"
+#include "CoreView/components/text.h"
 #include <stdlib.h>
 
 ViewNode* create_node_ext(NodeType type, void* component, SDL_FRect initial_rect, SizeMode width_mode, SizeMode height_mode) {
@@ -96,7 +96,7 @@ void sync_tree(ViewNode* node) {
             ((Image*)node->component)->rect = node->rect;
             break;
         case NODE_TEXT:
-            ((TextLabel*)node->component)->rect = node->rect;
+            ((Text*)node->component)->rect = node->rect;
             break;
         default: break;
     }
@@ -129,7 +129,7 @@ void render_tree(ViewNode* node, SDL_Renderer* renderer) {
             render_image((Image*)node->component, renderer);
             break;
         case NODE_TEXT:
-            render_text_label((TextLabel*)node->component, renderer);
+            render_text((Text*)node->component, renderer);
             break;
         default:
             break;
@@ -145,4 +145,24 @@ void destroy_tree(ViewNode* node) {
     
     if (node->children) free(node->children);
     free(node);
+}
+
+void handle_event_tree(ViewNode* node, SDL_Event* event) {
+    if (!node || !node->is_visible) return;
+    
+    // Bottom-up pass for events (children handle them first, like a z-index / bubbling)
+    for (int i = 0; i < node->child_count; i++) {
+        handle_event_tree(node->children[i], event);
+    }
+    
+    switch (node->type) {
+        case NODE_BUTTON:
+            handle_event_button((Button*)node->component, event);
+            break;
+        case NODE_TEXT:
+            handle_event_text((Text*)node->component, event);
+            break;
+        default:
+            break;
+    }
 }
