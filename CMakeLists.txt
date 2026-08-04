@@ -67,6 +67,7 @@ FetchContent_MakeAvailable(SDL3_image)
 set(SOURCES
     src/main.c
     src/CoreView/components/button.c
+    src/CoreView/components/checkbox.c
     src/CoreView/components/text.c
     src/CoreView/components/image.c
     utils/cJSON/cJSON.c

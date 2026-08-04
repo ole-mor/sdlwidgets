@@ -1,5 +1,6 @@
 #define SDL_MAIN_HANDLED
 #include "CoreView/components/button.h"
+#include "CoreView/components/checkbox.h"
 #include "CoreView/components/text.h"
 #include "CoreView/components/image.h"
 
@@ -23,7 +24,8 @@
 typedef struct {
     SDL_Renderer* renderer;
     ViewNode* root;
-    Button* button; // Keeping a reference just to check button->is_active in the main loop if needed
+    Button* button;
+    Checkbox* checkbox; // Drives visibility of the image and label
     ViewNode* image_box_node;
     ViewNode* label_node;
 } AppData;
@@ -33,9 +35,9 @@ void do_render(AppData* data) {
     SDL_SetRenderDrawColor(data->renderer, 128, 128, 128, 255);
     SDL_RenderClear(data->renderer);
 
-    // Dynamically toggle visibility based on button state!
-    data->image_box_node->is_visible = data->button->is_active;
-    data->label_node->is_visible = data->button->is_active;
+    // Dynamically toggle visibility based on checkbox state!
+    data->image_box_node->is_visible = data->checkbox->is_checked;
+    data->label_node->is_visible = data->checkbox->is_checked;
     
     // Recalculate layout rules dynamically!
     layout_tree(data->root);
@@ -98,6 +100,22 @@ void exampleA_1() {
 
     // Create the button component
     Button* button = create_button(renderer, rect, "button", font, bg_color, text_color, default_button_on_click_toggle_active, NULL);
+
+    // Create the checkbox component (tick the box to show/hide the image and label)
+    SDL_Color cb_bg_color      = {255, 255, 255, 255};
+    SDL_Color cb_symbol_color  = {255, 255, 255, 255};
+    SDL_Color cb_outline_color = {160, 160, 160, 255};
+    SDL_Color cb_focus_color   = { 66, 133, 244, 255};
+    Checkbox* checkbox = create_checkbox(
+        renderer,
+        (SDL_FRect){0, 0, 24, 24},
+        cb_bg_color,
+        cb_symbol_color,
+        cb_outline_color,
+        cb_focus_color,
+        default_checkbox_on_click_toggle_checked,
+        NULL
+    );
     
     // defined sthe box w. margins, padding, border. Margins are invisible
     BoxModel* box = create_boxmodel(margin, padding, 0.0f, box_border_color, box_bg_color);
@@ -108,8 +126,9 @@ void exampleA_1() {
     boxmodel_attach(image_box, &logo->rect);
 
     // Create DOM nodes for the raw components
-    ViewNode* button_node = create_node(NODE_BUTTON, button, button->rect);
-    ViewNode* logo_node = create_node(NODE_IMAGE, logo, logo->rect);
+    ViewNode* button_node   = create_node(NODE_BUTTON,   button,   button->rect);
+    ViewNode* checkbox_node = create_node(NODE_CHECKBOX, checkbox, checkbox->rect);
+    ViewNode* logo_node     = create_node(NODE_IMAGE,    logo,     logo->rect);
     
     Text* label = create_default_text(renderer, false);
     ViewNode* label_node = create_node(NODE_TEXT, label, label->rect);
@@ -122,13 +141,14 @@ void exampleA_1() {
     node_add_child(image_box_node, logo_node);
     
     // Create the FlexLayout and its node
-    FlexLayout* flex = create_flex_layout(FLEX_ROW, true, 10.0f, 0.0f, FLEX_ALIGN_CENTER, FLEX_ALIGN_CENTER);
+    FlexLayout* flex = create_flex_layout(FLEX_ROW, true, 10.0f, 0.0f, FLEX_ALIGN_START, FLEX_ALIGN_START);
     ViewNode* flex_node = create_node(NODE_FLEX, flex, (SDL_FRect){0, 0, 500, 300});
     
     // Add everything to the Flex layout!
     node_add_child(flex_node, box_node);
+    node_add_child(flex_node, checkbox_node); // Toggle the image + label with the checkbox!
     node_add_child(flex_node, image_box_node);
-    node_add_child(flex_node, label_node); // Wow! It just works!
+    node_add_child(flex_node, label_node);
     
     // One single call calculates the ENTIRE layout tree automatically!
     layout_tree(flex_node);
@@ -139,11 +159,12 @@ void exampleA_1() {
     SDL_Log("Button rect after sync: %f, %f, %f, %f", button->rect.x, button->rect.y, button->rect.w, button->rect.h);
 
     AppData data;
-    data.renderer = renderer;
-    data.root = flex_node;
-    data.button = button;
+    data.renderer       = renderer;
+    data.root           = flex_node;
+    data.button         = button;
+    data.checkbox       = checkbox;
     data.image_box_node = image_box_node;
-    data.label_node = label_node;
+    data.label_node     = label_node;
     
     // Register the watcher for fluid real-time scaling
     SDL_AddEventWatch(resize_watcher, &data);
@@ -178,6 +199,7 @@ void exampleA_1() {
     // Cleanup
     SDL_RemoveEventWatch(resize_watcher, &data);
     destroy_button(button);
+    destroy_checkbox(checkbox);
     destroy_boxmodel(box);
     destroy_boxmodel(image_box);
     destroy_text(label);

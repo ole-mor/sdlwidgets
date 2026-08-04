@@ -3,6 +3,7 @@
 #include "CoreView/layouts/grid.h"
 #include "CoreView/layouts/models/boxmodel.h"
 #include "CoreView/components/button.h"
+#include "CoreView/components/checkbox.h"
 #include "CoreView/components/image.h"
 #include "CoreView/components/text.h"
 #include <stdlib.h>
@@ -17,6 +18,7 @@ ViewNode* create_node_ext(NodeType type, void* component, SDL_FRect initial_rect
     node->width_mode = width_mode;
     node->height_mode = height_mode;
     node->is_visible = true;
+    node->style = (NodeStyle){0}; // default: no rounding, flat
     node->parent = NULL;
     node->child_count = 0;
     node->capacity = 4;
@@ -92,6 +94,9 @@ void sync_tree(ViewNode* node) {
         case NODE_BUTTON:
             ((Button*)node->component)->rect = node->rect;
             break;
+        case NODE_CHECKBOX:
+            ((Checkbox*)node->component)->rect = node->rect;
+            break;
         case NODE_IMAGE:
             ((Image*)node->component)->rect = node->rect;
             break;
@@ -123,7 +128,16 @@ void render_tree(ViewNode* node, SDL_Renderer* renderer) {
     // Draw foreground components
     switch (node->type) {
         case NODE_BUTTON:
-            render_button_rounded(renderer, (Button*)node->component, 12.0f);
+            if (node->style.corner_radius > 0.0f)
+                render_button_rounded(renderer, (Button*)node->component, node->style.corner_radius);
+            else
+                render_button(renderer, (Button*)node->component);
+            break;
+        case NODE_CHECKBOX:
+            if (node->style.corner_radius > 0.0f)
+                render_checkbox_rounded(renderer, (Checkbox*)node->component, node->style.corner_radius);
+            else
+                render_checkbox(renderer, (Checkbox*)node->component);
             break;
         case NODE_IMAGE:
             render_image((Image*)node->component, renderer);
@@ -158,6 +172,9 @@ void handle_event_tree(ViewNode* node, SDL_Event* event) {
     switch (node->type) {
         case NODE_BUTTON:
             handle_event_button((Button*)node->component, event);
+            break;
+        case NODE_CHECKBOX:
+            handle_event_checkbox((Checkbox*)node->component, event);
             break;
         case NODE_TEXT:
             handle_event_text((Text*)node->component, event);

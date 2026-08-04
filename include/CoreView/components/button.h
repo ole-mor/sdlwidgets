@@ -41,7 +41,7 @@ void destroy_button(Button* button);
 
 void handle_event_button(Button* button, SDL_Event* event);
 
-void render_button(Button* button, SDL_Renderer* renderer);
+void render_button(SDL_Renderer* renderer, Button* button);
 
 void default_button_on_click_toggle_active(void* user_data);
 

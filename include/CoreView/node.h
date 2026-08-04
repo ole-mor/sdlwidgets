@@ -6,6 +6,7 @@
 
 // Forward declarations to avoid cyclical includes
 typedef struct Button Button;
+typedef struct Checkbox Checkbox;
 typedef struct Image Image;
 typedef struct Text Text;
 typedef struct BoxModel BoxModel;
@@ -14,6 +15,7 @@ typedef struct GridLayout GridLayout;
 
 typedef enum {
     NODE_BUTTON,
+    NODE_CHECKBOX,
     NODE_IMAGE,
     NODE_TEXT,
     NODE_BOXMODEL,
@@ -27,6 +29,11 @@ typedef enum {
     SIZE_FULL
 } SizeMode;
 
+// Visual style properties set by the caller — decouples appearance from component logic
+typedef struct {
+    float corner_radius; // 0.0f = sharp/flat, > 0.0f = rounded corners
+} NodeStyle;
+
 typedef struct ViewNode ViewNode;
 struct ViewNode {
     SDL_FRect rect;
@@ -37,6 +44,8 @@ struct ViewNode {
     SizeMode height_mode;
     
     bool is_visible;
+
+    NodeStyle style; // Visual style — set by the caller, read by render_tree
 
     ViewNode* parent;
     ViewNode** children;

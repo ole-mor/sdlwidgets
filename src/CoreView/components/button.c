@@ -94,7 +94,7 @@ Button* create_default_button(SDL_Renderer* renderer) {
     button->on_click = default_button_on_click_toggle_active;
     button->user_data = button;
 
-    button->text = strdup("button");
+    button->text = strdup("buton");
     if (!button->text) { /**/ return NULL; }
 
     button->font = TTF_OpenFont("assets/fonts/Assistant-Regular.ttf", 32);
@@ -185,7 +185,7 @@ void handle_event_button(Button* button, SDL_Event* event) {
     }
 }
 
-void render_button(Button* button, SDL_Renderer* renderer) {
+void render_button(SDL_Renderer* renderer, Button* button) {
     if (!button || !renderer) return;
 
     SDL_Color current_bg_color = button->bg_color;
